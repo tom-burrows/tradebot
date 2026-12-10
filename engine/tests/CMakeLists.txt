@@ -9,6 +9,11 @@ add_executable(
 )
 
 add_executable(
+    refresher_test
+    refresher_test.cpp
+)
+
+add_executable(
     protobuff_test
     protobuff_test.cpp
 )
@@ -28,6 +33,9 @@ target_link_libraries(
 )
 
 target_link_libraries(
+    refresher_test
+    PRIVATE 
+    refresher
     protobuff_test
     PRIVATE
     proto_gen
@@ -36,6 +44,7 @@ target_link_libraries(
 
 include(GoogleTest)
 gtest_discover_tests(base_test)
+gtest_discover_tests(refresher_test)
 gtest_discover_tests(protobuff_test)
 
 ## This is added to ensure that sanitizers catch something in builds/github actions
