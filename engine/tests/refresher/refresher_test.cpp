@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <type_traits>
 
+#include "Buffer.hpp"
 #include "ScopedFile.hpp"
 
 namespace
@@ -80,8 +81,7 @@ struct Price
     double ask;
 };
 
-void
-priceModifier(Price p)
+void priceModifier(Price p)
 {
     p.ask = (p.ask * 2);
     p.bid = (p.bid * 2);
@@ -181,5 +181,74 @@ TEST(ValueReferenceSemantics, ContiguousLayout)
     // sizeof(Price) is 16, addint an additional double field makes it 24
     ASSERT_EQ(b1 - b2, sizeof(Price));
     ASSERT_EQ(b3 - b1, sizeof(Price));
+}
+
+TEST(MoveSemantics, BaseCase)
+{
+    Buffer buf(16);
+
+    std::byte *b = buf.data();
+
+    for (std::size_t i = 0; i < buf.size(); ++i)
+    {
+        EXPECT_EQ(buf.data()[i], std::byte{0}) << "at index: " << i;
+    }
+
+    b[0] = std::byte{0x24};
+
+    EXPECT_EQ(b[0], std::byte{0x24});
+
+    ASSERT_EQ(buf.size(), 16);
+    ASSERT_NE(buf.data(), nullptr);
+}
+
+TEST(MoveSemantics, MoveCase)
+{
+    Buffer a(16);
+    std::byte *data = a.data();
+    data[0] = std::byte{0x24};
+    EXPECT_EQ(data[0], std::byte{0x24});
+
+    Buffer b = std::move(a);
+
+    ASSERT_EQ(b.size(), 16);
+    ASSERT_EQ(a.data(), nullptr);
+    ASSERT_EQ(a.size(), 0);
+    std::byte *data2 = b.data();
+    ASSERT_EQ(data[0], data2[0]);
+}
+
+TEST(MoveSemantics, MoveAssignmentCase)
+{
+    Buffer a(16);
+    std::byte *data = a.data();
+    data[0] = std::byte{0x24};
+
+    EXPECT_EQ(data[0], std::byte{0x24});
+
+    Buffer b(24);
+    std::byte *data2 = b.data();
+    data2[0] = std::byte{0x50};
+
+    a = std::move(b);
+
+    ASSERT_EQ(b.data(), nullptr);
+    ASSERT_EQ(b.size(), 0);
+    ASSERT_EQ(a.data()[0], std::byte{0x50});
+    ASSERT_EQ(a.size(), 24);
+}
+
+TEST(MoveSemantics, MoveToSelfKeepsData)
+{
+    Buffer a(16);
+    std::byte* data = a.data();
+    data[0] = std::byte{0x20};
+
+    Buffer& alias = a;
+
+    a = std::move(alias);
+
+    ASSERT_EQ(a.size(), 16);
+    ASSERT_EQ(a.data()[0], std::byte{0x20});
 }
 } // namespace
