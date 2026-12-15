@@ -322,9 +322,9 @@ struct Apple
 
 struct Banana
 {
-    std::shared_ptr<Apple> a;
+    std::weak_ptr<Apple> a;
     static inline int destroyed = 0;
-    
+
     ~Banana()
     {
         destroyed++;
@@ -337,18 +337,22 @@ TEST(SmartPointers, SharedPointer)
     Banana::destroyed = 0;
 
     {
+        // By making banana a weak pointer, it should mean that there is no longer a worry about leaking
         std::shared_ptr<Apple> apple = std::make_shared<Apple>();
         std::shared_ptr<Banana> banana = std::make_shared<Banana>();
 
         // the below causes a memory leak, the pointers are never destroyed because the are always in use by the other
         // This is bad code, and is only being committed because i need to test asan-ubsan in the workflow, as my mac can't
         // use LeakSanitizer
+
+        // by using a weak_ptr we can fix this issue, removing the concern of a leak.
         apple->b = banana;
         banana->a = apple;
+        
     }
-
-    EXPECT_EQ(Apple::destroyed, 2);
-    EXPECT_EQ(Banana::destroyed, 2);
+    
+    EXPECT_EQ(Apple::destroyed, 1);
+    EXPECT_EQ(Banana::destroyed, 1);
 }
 
 } // namespace
