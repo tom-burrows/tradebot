@@ -3,6 +3,8 @@
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <type_traits>
+#include <memory>
+#include <iostream>
 
 #include "Buffer.hpp"
 #include "ScopedFile.hpp"
@@ -241,14 +243,69 @@ TEST(MoveSemantics, MoveAssignmentCase)
 TEST(MoveSemantics, MoveToSelfKeepsData)
 {
     Buffer a(16);
-    std::byte* data = a.data();
+    std::byte *data = a.data();
     data[0] = std::byte{0x20};
 
-    Buffer& alias = a;
+    Buffer &alias = a;
 
     a = std::move(alias);
 
     ASSERT_EQ(a.size(), 16);
     ASSERT_EQ(a.data()[0], std::byte{0x20});
 }
+
+struct Order
+{
+    ~Order()
+    {
+        std::cout << "Order Ran" << std::endl;
+        destroyed++;
+    }
+
+    int id;
+    static inline int destroyed = 0;
+};
+
+std::unique_ptr<Order> passThrough(std::unique_ptr<Order> o)
+{
+    // takes ownership, modifies value, returns value
+    o->id = 200;
+    return o;
+}
+
+void inspect(const Order &order)
+{
+    std::cout << "Inspecting order with id: " << order.id << std::endl;
+}
+
+TEST(SmartPointers, UniquePtrBasic)
+{
+    // Would make sense to put these asserts near top of file, but for chronological-ness, I'm keeping them here.
+    // Ensuring it's not copy constructable
+    static_assert(!std::is_copy_constructible_v<std::unique_ptr<Order>>);
+    // ensuring that a unique ptr doesn't add any size, because it's 0 overhead.
+    static_assert(sizeof(std::unique_ptr<Order>) == sizeof(Order *));
+
+    Order::destroyed = 0;
+
+    {
+        std::unique_ptr<Order> o = std::make_unique<Order>();
+        Order *ord = o.get();
+
+        std::unique_ptr<Order> o2 = passThrough(std::move(o));
+        Order *ord2 = o2.get();
+
+        ASSERT_EQ(ord, ord2);
+        ASSERT_NE(o2, nullptr);
+        ASSERT_EQ(o, nullptr);
+        ASSERT_EQ(o2->id, 200);
+
+        inspect(*o2);
+        ASSERT_EQ(Order::destroyed, 0);
+    }
+
+    ASSERT_EQ(Order::destroyed, 1);
+}
+
+// Waiting to start on exercise 2 once core final touches are put on exercise 1 (see claude)
 } // namespace
