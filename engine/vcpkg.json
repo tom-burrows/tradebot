@@ -8,16 +8,29 @@
       "version>=": "1.9.5"
     },
     {
-        "name": "protobuf",
-        "version>=": "6.33.4"
+      "name": "boost-asio",
+      "version>=": "1.92.0",
+      "features": ["ssl"]
     },
     {
-        "name": "grpc",
-        "version>=": "1.81.1"
+      "name": "boost-beast",
+      "version>=": "1.92.0"
+    },
+    {
+      "name": "grpc",
+      "version>=": "1.81.1"
     },
     {
       "name": "gtest",
       "version>=": "1.18.0"
+    },
+    {
+      "name": "protobuf",
+      "version>=": "6.33.4"
+    },
+    {
+      "name": "simdjson",
+      "version>=": "5.0.2"
     }
   ]
 }
