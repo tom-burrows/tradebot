@@ -1,10 +1,10 @@
 #include <cerrno>
 #include <fcntl.h>
 #include <gtest/gtest.h>
+#include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <type_traits>
-#include <memory>
-#include <iostream>
 
 #include "Buffer.hpp"
 #include "ScopedFile.hpp"
@@ -278,7 +278,7 @@ void inspect(const Order &order)
     std::cout << "Inspecting order with id: " << order.id << std::endl;
 }
 
-TEST(SmartPointers, UniquePtrBasic)
+TEST(SmartPointers, UniquePtr)
 {
     // Would make sense to put these asserts near top of file, but for chronological-ness, I'm keeping them here.
     // Ensuring it's not copy constructable
@@ -307,5 +307,48 @@ TEST(SmartPointers, UniquePtrBasic)
     ASSERT_EQ(Order::destroyed, 1);
 }
 
-// Waiting to start on exercise 2 once core final touches are put on exercise 1 (see claude)
+// Smart Pointers Exercise 2
+struct Banana;
+struct Apple
+{
+    std::shared_ptr<Banana> b;
+    static inline int destroyed = 0;
+
+    ~Apple()
+    {
+        destroyed++;
+    }
+};
+
+struct Banana
+{
+    std::shared_ptr<Apple> a;
+    static inline int destroyed = 0;
+    
+    ~Banana()
+    {
+        destroyed++;
+    }
+};
+
+TEST(SmartPointers, SharedPointer)
+{
+    Apple::destroyed = 0;
+    Banana::destroyed = 0;
+
+    {
+        std::shared_ptr<Apple> apple = std::make_shared<Apple>();
+        std::shared_ptr<Banana> banana = std::make_shared<Banana>();
+
+        // the below causes a memory leak, the pointers are never destroyed because the are always in use by the other
+        // This is bad code, and is only being committed because i need to test asan-ubsan in the workflow, as my mac can't
+        // use LeakSanitizer
+        apple->b = banana;
+        banana->a = apple;
+    }
+
+    EXPECT_EQ(Apple::destroyed, 2);
+    EXPECT_EQ(Banana::destroyed, 2);
+}
+
 } // namespace
